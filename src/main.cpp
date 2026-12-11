@@ -19,7 +19,7 @@ cv::Mat splitBinaryByWater(const cv::Mat &input)
 
     // 膨胀，用于计算出肯定为背景的部分
     cv::Mat kernel = cv::getStructuringElement(cv::MORPH_RECT, cv::Size(3, 3));    
-    cv::dilate(sureForeground, sureBackground, kernel, cv::Point(-1, -1), 1);
+    cv::dilate(bin, sureBackground, kernel, cv::Point(-1, -1), 1);
     cv::bitwise_not(sureBackground, sureBackground);
 
     // 计算出未知区域
