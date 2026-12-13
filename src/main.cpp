@@ -50,7 +50,7 @@ cv::Mat splitBinaryByWater(const cv::Mat &input)
     // 因为执行完后就改写了 markers，所以只需要读 markers 的值
     // 所有的 0 都无了，重新分割即可，分割出来的边界是 -1
     cv::Mat separated = (markers == -1);
-    cv::dilate(separated, separated, kernel, cv::Size(-1, -1), 2);
+    cv::dilate(separated, separated, kernel, cv::Size(-1, -1), 1);
     bin.setTo(0, separated);
     return bin;
 }
@@ -64,14 +64,14 @@ int main(int argc, char **argv)
     string name = argv[1];
     cv::Mat image = cv::imread(name);
     cv::Mat showImage = image.clone();
-    cv::GaussianBlur(image, image, cv::Size(3, 3), 0);
+    //cv::GaussianBlur(image, image, cv::Size(3, 3), 1);
     cv::resize(image, image, cv::Size(), 1, 1);
     cv::Mat hsv;
     cv::cvtColor(image, hsv, cv::COLOR_BGR2HSV);
 
     // Part1，对于非常脏的球
     cv::Scalar lowerGreen(
-        42 / 2,
+        39 / 2,
         255 / 100.0 * 20,
         255 / 100.0 * 35
     );
@@ -88,11 +88,11 @@ int main(int argc, char **argv)
     // 接下来是处理没那么干净的球
     lowerGreen = cv::Scalar(
         50 / 2,
-        255 / 100.0 * 20,
+        255 / 100.0 * 15,
         255 / 100.0 * 40
     );
     highGreen = cv::Scalar(
-        67 / 2,
+        70 / 2,
         255 / 100.0 * 70,
         255 / 100.0 * 85
     );
@@ -120,6 +120,7 @@ int main(int argc, char **argv)
     vector<vector<cv::Point>> contours;
     cv::findContours(masked, contours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
     drawContours(showImage, contours, -1, cv::Scalar(0, 255, 0), 2, cv::LINE_AA);
+    int detectBulletNum = 0;
     for (auto i: contours) {
         double area = cv::contourArea(i);
         if (area < 300) {
@@ -138,7 +139,9 @@ int main(int argc, char **argv)
             continue;
         }
         cv::circle(showImage, center, cvRound(radius), cv::Scalar(0, 0, 255), 3);
+        ++detectBulletNum;
     }
+    cv::putText(showImage, "detect: " + std::to_string(detectBulletNum), cv::Point(0, 50), cv::FONT_HERSHEY_COMPLEX, 2, cv::Scalar(0, 0, 0), 3);
     cv::imwrite("temp-masked.jpg", masked);
     cv::imwrite("detect.jpg", showImage);
     cv::imshow("", showImage);
