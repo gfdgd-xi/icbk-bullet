@@ -71,7 +71,7 @@ int main(int argc, char **argv)
 
     // Part1，对于非常脏的球
     cv::Scalar lowerGreen(
-        44 / 2,
+        42 / 2,
         255 / 100.0 * 20,
         255 / 100.0 * 35
     );
@@ -88,13 +88,13 @@ int main(int argc, char **argv)
     // 接下来是处理没那么干净的球
     lowerGreen = cv::Scalar(
         50 / 2,
-        255 / 100.0 * 21,
+        255 / 100.0 * 20,
         255 / 100.0 * 40
     );
     highGreen = cv::Scalar(
-        66 / 2,
+        67 / 2,
         255 / 100.0 * 70,
-        255 / 100.0 * 80
+        255 / 100.0 * 85
     );
     cv::inRange(hsv, lowerGreen, highGreen, tmpMasked);
     cv::add(masked, tmpMasked, masked);
@@ -113,6 +113,8 @@ int main(int argc, char **argv)
     cv::inRange(hsv, lowerGreen, highGreen, tmpMasked);
     cv::add(masked, tmpMasked, masked);
 
+    cv::imwrite("temp-masked-before-split.jpg", masked);
+
     masked = splitBinaryByWater(masked);
 
     vector<vector<cv::Point>> contours;
@@ -120,7 +122,7 @@ int main(int argc, char **argv)
     drawContours(showImage, contours, -1, cv::Scalar(0, 255, 0), 2, cv::LINE_AA);
     for (auto i: contours) {
         double area = cv::contourArea(i);
-        if (area < 50) {
+        if (area < 300) {
             continue;
         }
         cv::Point2f center;
@@ -132,10 +134,10 @@ int main(int argc, char **argv)
         // 求圆的面积与轮廓计算得到的面积的比值，然后判断是不是完整的圆
         double circularity = area / (CV_PI * radius * radius);
         cv::circle(showImage, center, cvRound(radius), cv::Scalar(0, 0, 0), 3);
-        if (circularity >= 0.65) {
-            cv::circle(showImage, center, cvRound(radius), cv::Scalar(0, 0, 255), 3);
+        if (circularity < 0.65) {
             continue;
         }
+        cv::circle(showImage, center, cvRound(radius), cv::Scalar(0, 0, 255), 3);
     }
     cv::imwrite("temp-masked.jpg", masked);
     cv::imwrite("detect.jpg", showImage);
