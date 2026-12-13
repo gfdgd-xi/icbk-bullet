@@ -2,11 +2,11 @@
 using namespace std;
 
 // 使用分水岭法对图像进行处理
-cv::Mat splitBinaryByWater(const cv::Mat &input)
+void splitBinaryByWater(const cv::Mat &input, cv::Mat &output)
 {
-    cv::Mat bin = input.clone();
+    output = input.clone();
     cv::Mat distanceMap;
-    cv::distanceTransform(bin, distanceMap, cv::DIST_L2, cv::DIST_MASK_3);
+    cv::distanceTransform(output, distanceMap, cv::DIST_L2, cv::DIST_MASK_3);
 
     double maxVal;
     cv::minMaxLoc(distanceMap, NULL, &maxVal);   // maxVal 某种程度算是圆的半径，但是是估计值，不能直接拿来用
@@ -19,7 +19,7 @@ cv::Mat splitBinaryByWater(const cv::Mat &input)
 
     // 膨胀，用于计算出肯定为背景的部分
     cv::Mat kernel = cv::getStructuringElement(cv::MORPH_RECT, cv::Size(3, 3));    
-    cv::dilate(bin, sureBackground, kernel, cv::Point(-1, -1), 1);
+    cv::dilate(output, sureBackground, kernel, cv::Point(-1, -1), 1);
     cv::bitwise_not(sureBackground, sureBackground);
 
     // 计算出未知区域
@@ -33,7 +33,7 @@ cv::Mat splitBinaryByWater(const cv::Mat &input)
     int kernelNum = cv::connectedComponents(sureForeground, markers);
     if (kernelNum <= 2) {
         // 无法分割成 2 个圆
-        return input;
+        output = input;
     }
     // CV watershed 要求：
     // 前景：>=2
@@ -44,15 +44,14 @@ cv::Mat splitBinaryByWater(const cv::Mat &input)
     markers.setTo(1, sureBackground);
     
     cv::Mat color;
-    cv::cvtColor(bin, color, cv::COLOR_GRAY2BGR);   // 因为 watershed 只能用 BGR 3通道的玩意，所以只能做这个脱裤子放屁的事情
+    cv::cvtColor(output, color, cv::COLOR_GRAY2BGR);   // 因为 watershed 只能用 BGR 3通道的玩意，所以只能做这个脱裤子放屁的事情
     cv::watershed(color, markers);
 
     // 因为执行完后就改写了 markers，所以只需要读 markers 的值
     // 所有的 0 都无了，重新分割即可，分割出来的边界是 -1
     cv::Mat separated = (markers == -1);
     cv::dilate(separated, separated, kernel, cv::Size(-1, -1), 1);
-    bin.setTo(0, separated);
-    return bin;
+    output.setTo(0, separated);
 }
 
 int main(int argc, char **argv)
@@ -115,11 +114,13 @@ int main(int argc, char **argv)
 
     cv::imwrite("temp-masked-before-split.jpg", masked);
 
-    masked = splitBinaryByWater(masked);
+    splitBinaryByWater(masked, masked);
 
     vector<vector<cv::Point>> contours;
     cv::findContours(masked, contours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
+#ifdef BULLET_DEBUG
     drawContours(showImage, contours, -1, cv::Scalar(0, 255, 0), 2, cv::LINE_AA);
+#endif
     int detectBulletNum = 0;
     for (auto i: contours) {
         double area = cv::contourArea(i);
@@ -134,7 +135,9 @@ int main(int argc, char **argv)
         cout << "center=" << center << " radius=" << radius << endl;
         // 求圆的面积与轮廓计算得到的面积的比值，然后判断是不是完整的圆
         double circularity = area / (CV_PI * radius * radius);
+#ifdef BULLET_DEBUG
         cv::circle(showImage, center, cvRound(radius), cv::Scalar(0, 0, 0), 3);
+#endif
         if (circularity < 0.65) {
             continue;
         }
