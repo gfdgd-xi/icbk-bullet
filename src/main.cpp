@@ -119,7 +119,7 @@ int main(int argc, char **argv)
         cv::Scalar(
             CONVERT_H(70),
             CONVERT_S(70),
-            CONVERT_V(85)
+            CONVERT_V(93)
         )
     );
 
@@ -164,10 +164,30 @@ int main(int argc, char **argv)
         )
     );
 
-
+#ifdef BULLET_DEBUG
     cv::imwrite("temp-masked-before-split.jpg", masked);
+#endif
+
+    cv::Mat edge;
+    cv::cvtColor(image, edge, cv::COLOR_BGR2GRAY);
+    cv::GaussianBlur(edge, edge, cv::Size(5, 5), 0);
+    cv::Canny(edge, edge, 70, 200, 3);
+    cv::Mat kernel = cv::getStructuringElement(cv::MORPH_RECT, cv::Size(3, 3));
+    cv::dilate(edge, edge, kernel, cv::Point(-1, -1), 1);
+
+    cv::bitwise_not(edge, edge);
+    cv::bitwise_and(edge, masked, masked);
+
+#ifdef BULLET_DEBUG
+    cv::imwrite("temp-canny.jpg", edge);
+    cv::imwrite("temp-masked-after-canny.jpg", masked);
+#endif
 
     splitBinaryByWater(masked, masked);
+
+#ifdef BULLET_DEBUG
+    cv::imwrite("temp-masked.jpg", masked);
+#endif
 
     vector<vector<cv::Point>> contours;
     cv::findContours(masked, contours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
@@ -198,7 +218,9 @@ int main(int argc, char **argv)
         ++detectBulletNum;
     }
     cv::putText(showImage, "detect: " + std::to_string(detectBulletNum), cv::Point(0, 50), cv::FONT_HERSHEY_COMPLEX, 2, cv::Scalar(0, 0, 0), 3);
+#ifdef BULLET_DEBUG
     cv::imwrite("temp-masked.jpg", masked);
+#endif
     cv::imwrite("detect.jpg", showImage);
     cv::imshow("", showImage);
     cv::waitKey();
