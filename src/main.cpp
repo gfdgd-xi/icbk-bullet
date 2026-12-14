@@ -1,6 +1,32 @@
 #include <opencv2/opencv.hpp>
 using namespace std;
 
+#define CONVERT_H(x) ((x) / 2)
+#define CONVERT_S(x) (255 / 100.0 * (x))
+#define CONVERT_V(x) (255 / 100.0 * (x))
+
+void mergeColorMasked(const cv::Mat &data, cv::Mat &output, const cv::Scalar lower, const cv::Scalar high)
+{
+    cv::Mat tempMasked;
+    cv::inRange(data, lower, high, tempMasked);
+    if (output.empty()) {
+        output = tempMasked;
+    }
+    else {
+        cv::bitwise_or(output, tempMasked, output);
+    }
+}
+
+void splitColorMasked(const cv::Mat &data, cv::Mat &output, const cv::Scalar lower, const cv::Scalar high)
+{
+    cv::Mat tempMasked;
+    cv::inRange(data, lower, high, tempMasked);
+    if (!output.empty()) {
+        cv::bitwise_not(tempMasked, tempMasked);
+        cv::bitwise_and(output, tempMasked, output);
+    }
+}
+
 // 使用分水岭法对图像进行处理
 void splitBinaryByWater(const cv::Mat &input, cv::Mat &output)
 {
@@ -68,49 +94,63 @@ int main(int argc, char **argv)
     cv::Mat hsv;
     cv::cvtColor(image, hsv, cv::COLOR_BGR2HSV);
 
-    // Part1，对于非常脏的球
-    cv::Scalar lowerGreen(
-        39 / 2,
-        255 / 100.0 * 20,
-        255 / 100.0 * 35
-    );
-    cv::Scalar highGreen(
-        49 / 2,
-        255 / 100.0 * 60,
-        255 / 100.0 * 60
-    );
-
     cv::Mat masked;
-    cv::Mat tmpMasked;
-    cv::inRange(hsv, lowerGreen, highGreen, masked);
+    // Part1，对于非常脏的球
+    mergeColorMasked(hsv, masked,
+        cv::Scalar(
+            CONVERT_H(39),
+            CONVERT_S(20),
+            CONVERT_V(35)
+        ),
+        cv::Scalar(
+            CONVERT_H(49),
+            CONVERT_S(60),
+            CONVERT_V(65)
+        )
+    );
 
     // 接下来是处理没那么干净的球
-    lowerGreen = cv::Scalar(
-        50 / 2,
-        255 / 100.0 * 15,
-        255 / 100.0 * 40
+    mergeColorMasked(hsv, masked,
+        cv::Scalar(
+            CONVERT_H(50),
+            CONVERT_S(15),
+            CONVERT_V(40)
+        ),
+        cv::Scalar(
+            CONVERT_H(70),
+            CONVERT_S(70),
+            CONVERT_V(85)
+        )
     );
-    highGreen = cv::Scalar(
-        70 / 2,
-        255 / 100.0 * 70,
-        255 / 100.0 * 85
-    );
-    cv::inRange(hsv, lowerGreen, highGreen, tmpMasked);
-    cv::add(masked, tmpMasked, masked);
 
     // 处理非常干净的球
-    lowerGreen = cv::Scalar(
-        65 / 2,
-        255 / 100.0 * 15,
-        255 / 100.0 * 55
+    mergeColorMasked(hsv, masked,
+        cv::Scalar(
+            CONVERT_H(65),
+            CONVERT_S(15),
+            CONVERT_V(55)
+        ),
+        cv::Scalar(
+            CONVERT_H(76),
+            CONVERT_S(50),
+            CONVERT_V(80)
+        )
     );
-    highGreen = cv::Scalar(
-        75 / 2,
-        255 / 100.0 * 50,
-        255 / 100.0 * 80
+
+    // 处理干扰项
+    splitColorMasked(hsv, masked,
+        cv::Scalar(
+            CONVERT_H(37),
+            CONVERT_S(40),
+            CONVERT_V(43)
+        ),
+        cv::Scalar(
+            CONVERT_H(39),
+            CONVERT_S(47),
+            CONVERT_V(52)
+        )
     );
-    cv::inRange(hsv, lowerGreen, highGreen, tmpMasked);
-    cv::add(masked, tmpMasked, masked);
+
 
     cv::imwrite("temp-masked-before-split.jpg", masked);
 
