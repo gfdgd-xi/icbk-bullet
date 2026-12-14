@@ -137,6 +137,19 @@ int main(int argc, char **argv)
         )
     );
 
+    mergeColorMasked(hsv, masked,
+        cv::Scalar(
+            CONVERT_H(71),
+            CONVERT_S(13),
+            CONVERT_V(65)
+        ),
+        cv::Scalar(
+            CONVERT_H(81),
+            CONVERT_S(15),
+            CONVERT_V(80)
+        )
+    );
+
     // 处理干扰项
     splitColorMasked(hsv, masked,
         cv::Scalar(
