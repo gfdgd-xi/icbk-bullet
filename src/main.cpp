@@ -98,7 +98,7 @@ int main(int argc, char **argv)
     // Part1，对于非常脏的球
     mergeColorMasked(hsv, masked,
         cv::Scalar(
-            CONVERT_H(39),
+            CONVERT_H(35),
             CONVERT_S(20),
             CONVERT_V(35)
         ),
@@ -128,10 +128,10 @@ int main(int argc, char **argv)
         cv::Scalar(
             CONVERT_H(65),
             CONVERT_S(15),
-            CONVERT_V(55)
+            CONVERT_V(48)
         ),
         cv::Scalar(
-            CONVERT_H(76),
+            CONVERT_H(78),
             CONVERT_S(50),
             CONVERT_V(80)
         )
@@ -171,7 +171,7 @@ int main(int argc, char **argv)
     cv::Mat edge;
     cv::cvtColor(image, edge, cv::COLOR_BGR2GRAY);
     cv::GaussianBlur(edge, edge, cv::Size(5, 5), 0);
-    cv::Canny(edge, edge, 70, 200, 3);
+    cv::Canny(edge, edge, 40, 200, 3);
     cv::Mat kernel = cv::getStructuringElement(cv::MORPH_RECT, cv::Size(3, 3));
     cv::dilate(edge, edge, kernel, cv::Point(-1, -1), 1);
 
