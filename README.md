@@ -55,3 +55,11 @@ minEnclosingCircle确定圆
 
 最后发现因为球的颜色跨度很大，会将一部分背景也认成球导致findContours异常，所以引入了Canny，通过挖除掉颜色剧烈变化的部分（一般是球与背景交界处），避免findContours与背景相连  
 
+## AI 使用情况
+
+在本次开发过程中，ai只做OpenCV API查询与生成API的使用样例代码  
+参考资料较多，不便一一收集  
+
+部分参考资料：  
+![浏览历史](screenshots/history.jpg)  
+![浏览历史](screenshots/history2.jpg)  
