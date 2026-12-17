@@ -2,8 +2,8 @@
 using namespace std;
 
 #define CONVERT_H(x) ((x) / 2)
-#define CONVERT_S(x) (255 / 100.0 * (x))
-#define CONVERT_V(x) (255 / 100.0 * (x))
+#define CONVERT_S(x) (255.0 / 100.0 * (x))
+#define CONVERT_V(x) (255.0 / 100.0 * (x))
 
 void mergeColorMasked(const cv::Mat &data, cv::Mat &output, const cv::Scalar lower, const cv::Scalar high)
 {
@@ -95,6 +95,21 @@ int main(int argc, char **argv)
     cv::cvtColor(image, hsv, cv::COLOR_BGR2HSV);
 
     cv::Mat masked;
+    
+    // 解决 5.jpg 最右、中的弹丸
+    mergeColorMasked(hsv, masked,
+        cv::Scalar(
+            CONVERT_H(30),
+            CONVERT_S(25),
+            CONVERT_V(22)
+        ),
+        cv::Scalar(
+            CONVERT_H(46),
+            CONVERT_S(40),
+            CONVERT_V(45)
+        )
+    );
+
     // Part1，对于非常脏的球
     mergeColorMasked(hsv, masked,
         cv::Scalar(
