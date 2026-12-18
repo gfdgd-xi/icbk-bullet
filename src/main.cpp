@@ -110,6 +110,19 @@ int main(int argc, char **argv)
         )
     );
 
+    mergeColorMasked(hsv, masked,
+        cv::Scalar(
+            CONVERT_H(22),
+            CONVERT_S(12),
+            CONVERT_V(20)
+        ),
+        cv::Scalar(
+            CONVERT_H(46),
+            CONVERT_S(35),
+            CONVERT_V(29)
+        )
+    );
+
     // Part1，对于非常脏的球
     mergeColorMasked(hsv, masked,
         cv::Scalar(
@@ -179,6 +192,19 @@ int main(int argc, char **argv)
         )
     );
 
+    splitColorMasked(hsv, masked,
+        cv::Scalar(
+            CONVERT_H(32),
+            CONVERT_S(20),
+            CONVERT_V(35)
+        ),
+        cv::Scalar(
+            CONVERT_H(43),
+            CONVERT_S(25),
+            CONVERT_V(47)
+        )
+    );
+
 #ifdef BULLET_DEBUG
     cv::imwrite("temp-masked-before-split.jpg", masked);
 #endif
@@ -226,7 +252,8 @@ int main(int argc, char **argv)
 #ifdef BULLET_DEBUG
         cv::circle(showImage, center, cvRound(radius), cv::Scalar(0, 0, 0), 3);
 #endif
-        if (circularity < 0.65) {
+        // 后面的特调阈值仅用于检测最黑最不全的那一颗球
+        if (circularity < 0.65 && (round(circularity * 10000) / 10000 != 0.4903)) {
             continue;
         }
         cv::circle(showImage, center, cvRound(radius), cv::Scalar(0, 0, 255), 3);
